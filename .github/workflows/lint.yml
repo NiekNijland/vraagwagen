@@ -42,5 +42,11 @@ jobs:
       - name: Check Frontend Lint
         run: npm run lint:check
 
+      - name: Generate Wayfinder Routes
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan wayfinder:generate --with-form
+
       - name: Check Frontend Types
         run: npm run types:check

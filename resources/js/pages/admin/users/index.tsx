@@ -11,9 +11,9 @@ import {
 } from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 import { localeTag } from '@/pages/query/format';
+import type { AdminUserItem, Paginated } from '@/types';
 import { index as statsIndex } from '@/routes/admin/stats';
 import { index as usersIndex } from '@/routes/admin/users';
-import type { AdminUserItem, Paginated } from '@/types';
 
 export default function AdminUsersIndex({
     users,

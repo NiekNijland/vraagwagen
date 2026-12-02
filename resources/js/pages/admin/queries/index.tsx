@@ -22,13 +22,13 @@ import {
 } from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 import { localeTag } from '@/pages/query/format';
+import type { AdminQueryFilters, AdminQueryListItem, Paginated } from '@/types';
 import {
     exportMethod as queriesExport,
     index as queriesIndex,
     show as queriesShow,
 } from '@/routes/admin/queries';
 import { index as statsIndex } from '@/routes/admin/stats';
-import type { AdminQueryFilters, AdminQueryListItem, Paginated } from '@/types';
 
 const ANY = '_any';
 

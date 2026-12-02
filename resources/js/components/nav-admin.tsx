@@ -15,12 +15,12 @@ import {
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useTranslation } from '@/hooks/use-translation';
+import type { NavItem } from '@/types';
 import { index as feedbackIndex } from '@/routes/admin/feedback';
 import { index as queriesIndex } from '@/routes/admin/queries';
 import { index as rateLimitsIndex } from '@/routes/admin/rate-limits';
 import { index as statsIndex } from '@/routes/admin/stats';
 import { index as usersIndex } from '@/routes/admin/users';
-import type { NavItem } from '@/types';
 
 export function NavAdmin() {
     const { isCurrentOrParentUrl } = useCurrentUrl();
