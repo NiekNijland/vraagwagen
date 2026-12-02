@@ -16,13 +16,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/use-translation';
+import type { IpUsage, RateLimits, RateLimitUsage } from '@/types';
 import {
     index as rateLimitsIndex,
     reset as rateLimitsReset,
     update as rateLimitsUpdate,
 } from '@/routes/admin/rate-limits';
 import { index as statsIndex } from '@/routes/admin/stats';
-import type { IpUsage, RateLimits, RateLimitUsage } from '@/types';
 
 const LIMIT_KEYS = [
     'per_minute',

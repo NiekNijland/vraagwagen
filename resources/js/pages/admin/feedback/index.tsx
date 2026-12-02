@@ -20,13 +20,13 @@ import {
 } from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 import { localeTag } from '@/pages/query/format';
+import type { AdminFeedbackItem, Paginated } from '@/types';
 import {
     exportMethod as feedbackExport,
     index as feedbackIndex,
 } from '@/routes/admin/feedback';
 import { show as queriesShow } from '@/routes/admin/queries';
 import { index as statsIndex } from '@/routes/admin/stats';
-import type { AdminFeedbackItem, Paginated } from '@/types';
 
 const ANY = '_any';
 

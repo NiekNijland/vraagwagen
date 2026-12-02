@@ -10,8 +10,8 @@ import {
 import type { ChartConfig } from '@/components/ui/chart';
 import { useTranslation } from '@/hooks/use-translation';
 import { localeTag } from '@/pages/query/format';
-import { index as statsIndex } from '@/routes/admin/stats';
 import type { AdminStats } from '@/types';
+import { index as statsIndex } from '@/routes/admin/stats';
 
 const WINDOWS = [7, 30, 90];
 

@@ -4,12 +4,12 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
 import { localeTag } from '@/pages/query/format';
+import type { AdminQueryDetail } from '@/types';
 import {
     index as queriesIndex,
     show as queriesShow,
 } from '@/routes/admin/queries';
 import { index as statsIndex } from '@/routes/admin/stats';
-import type { AdminQueryDetail } from '@/types';
 
 export default function AdminQueriesShow({ run }: { run: AdminQueryDetail }) {
     const { t } = useTranslation();

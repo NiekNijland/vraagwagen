@@ -2,7 +2,6 @@ import { router, usePage } from '@inertiajs/react';
 import { Globe } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import UpdateLocaleController from '@/actions/App/Http/Controllers/Auth/UpdateLocaleController';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -17,6 +16,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useTranslation } from '@/hooks/use-translation';
+import UpdateLocaleController from '@/actions/App/Http/Controllers/Auth/UpdateLocaleController';
 
 export function LanguageSwitcher() {
     const { locales } = usePage().props;
