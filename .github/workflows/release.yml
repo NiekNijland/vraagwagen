@@ -1,0 +1,134 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: Lint
+    uses: ./.github/workflows/lint.yml
+
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml
+
+  build:
+    name: Build production artifact
+    needs: [lint, tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: vraagwagen-artifact-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: app
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: MotorMonitor-nl/motormonitor-ansible
+          token: ${{ secrets.ANSIBLE_REPO_TOKEN }}
+          path: ansible
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.5'
+          extensions: mongodb
+          coverage: none
+          tools: composer
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Resolve build identity
+        id: identity
+        run: |
+          set -euo pipefail
+          sha="$(git -C app rev-parse HEAD)"
+          [ "$sha" = "$GITHUB_SHA" ] || { echo "Checkout is $sha, run is for $GITHUB_SHA" >&2; exit 1; }
+          build_id="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          {
+            echo "sha=$sha"
+            echo "build_id=$build_id"
+            echo "artifact_name=vraagwagen-release-production-${sha:0:12}"
+            echo "tarball_name=vraagwagen-production-${sha}-${build_id}.tar.zst"
+            echo "ansible_sha=$(git -C ansible rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build the artifact
+        env:
+          BUILD_IMAGE: host
+          BUILD_ID: ${{ steps.identity.outputs.build_id }}
+        run: ansible/scripts/build-site-artifact.sh vraagwagen "$PWD/app" "${{ steps.identity.outputs.sha }}" production
+
+      - name: Verify and checksum the artifact
+        id: package
+        env:
+          TARBALL_NAME: ${{ steps.identity.outputs.tarball_name }}
+          GIT_SHA: ${{ steps.identity.outputs.sha }}
+          BUILD_ID: ${{ steps.identity.outputs.build_id }}
+        run: |
+          set -euo pipefail
+          cd ansible/artifacts
+          [ -f "$TARBALL_NAME" ] || { echo "The build did not produce ${TARBALL_NAME}:" >&2; ls -la >&2; exit 1; }
+          tar --zstd -xOf "$TARBALL_NAME" ./release-manifest.json > release-manifest.json
+          php -r '
+            $m = json_decode(file_get_contents("release-manifest.json"), true, flags: JSON_THROW_ON_ERROR);
+            $want = ["git_sha" => getenv("GIT_SHA"), "build_id" => getenv("BUILD_ID"), "environment" => "production"];
+            foreach ($want as $k => $v) { if (($m[$k] ?? null) !== $v) { fwrite(STDERR, "manifest $k is ".json_encode($m[$k] ?? null).", expected $v\n"); exit(1); } }
+            echo json_encode($m, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), "\n";
+          '
+          sha256sum "$TARBALL_NAME" | cut -d' ' -f1 > "${TARBALL_NAME}.sha256"
+          echo "sha256=$(cat "${TARBALL_NAME}.sha256")" >> "$GITHUB_OUTPUT"
+          ls -lh "$TARBALL_NAME"
+
+      - name: Upload the artifact to the release store
+        env:
+          R2_RELEASES_ENDPOINT: ${{ vars.R2_RELEASES_ENDPOINT }}
+          R2_RELEASES_BUCKET: ${{ vars.R2_RELEASES_BUCKET }}
+          R2_RELEASES_ACCESS_KEY_ID: ${{ secrets.R2_RELEASES_ACCESS_KEY_ID }}
+          R2_RELEASES_SECRET_ACCESS_KEY: ${{ secrets.R2_RELEASES_SECRET_ACCESS_KEY }}
+          TARBALL_NAME: ${{ steps.identity.outputs.tarball_name }}
+          PREFIX: ${{ steps.identity.outputs.artifact_name }}/${{ steps.identity.outputs.build_id }}
+        run: |
+          set -euo pipefail
+          cd ansible/artifacts
+          for file in "$TARBALL_NAME" "${TARBALL_NAME}.sha256" release-manifest.json; do
+            bash "$GITHUB_WORKSPACE/app/.github/scripts/release-store.sh" put "$file" "${PREFIX}/${file}"
+          done
+
+      - name: Publish what a deployment needs
+        run: |
+          {
+            echo "### Release artifact ready"
+            echo
+            echo "Deploy it by running [deploy.yml](https://github.com/MotorMonitor-nl/motormonitor-ansible/actions/workflows/deploy.yml)"
+            echo "in motormonitor-ansible with these inputs, once this run has finished green. Starting that run is the approval."
+            echo
+            echo "| Input | Value |"
+            echo "| --- | --- |"
+            echo "| \`deploy_site\` | \`vraagwagen\` |"
+            echo "| \`git_sha\` | \`${{ steps.identity.outputs.sha }}\` |"
+            echo "| \`build_id\` | \`${{ steps.identity.outputs.build_id }}\` |"
+            echo "| \`artifact_sha256\` | \`${{ steps.package.outputs.sha256 }}\` |"
+            echo "| \`artifact_name\` | \`${{ steps.identity.outputs.artifact_name }}\` |"
+            echo "| \`tarball_name\` | \`${{ steps.identity.outputs.tarball_name }}\` |"
+            echo "| \`source_run_id\` | \`${GITHUB_RUN_ID}\` |"
+            echo
+            echo "Built with motormonitor-ansible \`${{ steps.identity.outputs.ansible_sha }}\`."
+          } >> "$GITHUB_STEP_SUMMARY"
